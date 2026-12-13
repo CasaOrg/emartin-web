@@ -1,0 +1,41 @@
+# Stack index for Police vulnerability audit.
+# Detection order matches skills/repo-quality-review/stack-commands.md.
+# Consumers receive a byte-identical copy at tool/police/stacks_index.yaml.
+version: 1
+stacks:
+  - id: node-web
+    detect:
+      - package.json
+    audit: npm
+    severities:
+      critical: blocker
+      high: blocker
+      moderate: warning
+      low: silent
+  - id: go-api
+    detect:
+      - go.mod
+    audit: govulncheck
+    severities:
+      findings: blocker
+      tool-missing: warning
+      tool-error: warning
+  - id: flutter
+    detect:
+      - pubspec.yaml
+    audit: osv-pub
+    ecosystem: Pub
+    lock: pubspec.lock
+    severities:
+      critical: blocker
+      high: blocker
+      moderate: warning
+      low: silent
+      unknown: warning
+  - id: static-site
+    detect: []
+    audit: none
+  - id: proyecto-qa-hub
+    detect:
+      - skills
+    audit: none

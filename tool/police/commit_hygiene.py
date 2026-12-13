@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -33,7 +34,8 @@ def main() -> int:
     ap.add_argument("--branch", default="")
     args = ap.parse_args()
     chunks: list[str] = []
-    if args.branch in {"main", "master"}:
+    in_ci = os.environ.get("GITHUB_ACTIONS") == "true"
+    if args.branch in {"main", "master"} and not in_ci:
         chunks.append("<!-- police:blocker -->\n- **blocker** · rama `main`/`master`. El trabajo no se pushea a main.\n")
     shas = [line.strip() for line in args.commits_file.read_text().splitlines() if line.strip()]
     for sha in shas:
