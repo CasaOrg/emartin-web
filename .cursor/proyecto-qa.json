@@ -4,7 +4,7 @@
   "source": "https://github.com/CasaOrg/proyecto-qa",
   "ref": "a36e14f297e95e11a9f1753281e21b284657b0f5",
   "profile": "web",
-  "role": "source",
+  "role": "consumer",
   "installedAt": "2026-12-13T14:09:47Z",
-  "note": "Owner repo. Workflows en .github son el perfil qa (police-preflight y police-docs). installedAt null: no es un consumidor."
+  "note": "Consumer repo — Police Kit profile web (preflight + docs workflows, tool/police)."
 }
