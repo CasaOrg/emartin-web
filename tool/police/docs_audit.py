@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Police Docs: per-commit check that repo docs moved when the change required it."""
+"""Police Docs: per-commit check that repo docs moved when the change required it.
+
+Prints markdown findings to stdout. Empty stdout means nothing to comment.
+Each finding starts with an HTML marker <!-- police:blocker|warning|nice -->.
+"""
 
 from __future__ import annotations
 
@@ -27,6 +31,10 @@ def name_status(repo: Path, sha: str) -> list[tuple[str, str]]:
         if len(parts) >= 2:
             rows.append((parts[0], parts[-1]))
     return rows
+
+
+def subject(repo: Path, sha: str) -> str:
+    return git(repo, "log", "-1", "--format=%s", sha).strip()
 
 
 def parents(repo: Path, sha: str) -> list[str]:
@@ -63,11 +71,7 @@ def expects_docs(profile: str, path: str) -> bool:
             or path == "pubspec.yaml"
         )
     if profile == "web":
-        return (
-            path in {"index.html", "sobre-mi.html", "proyecto-qa.html", "CNAME", "sitemap.xml", "robots.txt"}
-            or path.startswith("privacidad/")
-            or path.startswith("assets/")
-        )
+        return path in {"index.html", "CNAME", "sitemap.xml", "robots.txt"} or path.startswith("privacidad/") or path.startswith("assets/")
     if profile == "qa":
         return path.startswith("skills/") or path.startswith("agents/")
     return False

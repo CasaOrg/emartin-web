@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Police checks for emartin-web: UTF-8, title, and closed html on public pages."""
+"""Police Preflight for the static site: UTF-8, title, and a closed html document."""
 
 from __future__ import annotations
 
@@ -12,26 +12,13 @@ def finding(severity: str, text: str) -> str:
     return f"<!-- police:{severity} -->\n- **{severity}** · {text}\n"
 
 
-def collect_pages(root: Path) -> list[Path]:
-    required = [
-        root / "index.html",
-        root / "sobre-mi.html",
-        root / "proyecto-qa.html",
-    ]
-    pages = list(required)
-    for sub in ("cocina", "dev", "qa", "neuro"):
-        legacy = root / sub / "index.html"
-        if legacy.exists():
-            pages.append(legacy)
-    return pages
-
-
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", type=Path, default=Path("."))
     args = ap.parse_args()
+    pages = [args.root / "index.html", *sorted((args.root / "privacidad").glob("**/*.html"))]
     chunks: list[str] = []
-    for page in collect_pages(args.root):
+    for page in pages:
         rel = page.relative_to(args.root)
         if not page.exists():
             chunks.append(finding("blocker", f"falta `{rel}`."))
@@ -51,11 +38,6 @@ def main() -> int:
             chunks.append(finding("warning", f"`{rel}` no cierra `</html>`."))
         if "charset" not in lower:
             chunks.append(finding("nice", f"`{rel}` no declara charset."))
-    cname = args.root / "CNAME"
-    if not cname.exists():
-        chunks.append(finding("blocker", "falta `CNAME` (dominio Pages)."))
-    elif "emartin.com.ar" not in cname.read_text(encoding="utf-8"):
-        chunks.append(finding("warning", "`CNAME` no menciona emartin.com.ar."))
     sys.stdout.write("".join(chunks))
     return 0
 

@@ -1,0 +1,10 @@
+{
+  "package": "proyecto-qa",
+  "version": "1.1.3",
+  "source": "https://github.com/CasaOrg/proyecto-qa",
+  "ref": "a36e14f297e95e11a9f1753281e21b284657b0f5",
+  "profile": "web",
+  "role": "consumer",
+  "installedAt": "2026-12-13T14:09:47Z",
+  "note": "Consumer repo — Police Kit profile web (preflight + docs workflows, tool/police)."
+}

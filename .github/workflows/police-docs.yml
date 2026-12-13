@@ -1,4 +1,4 @@
-# Police Docs — perfil web (README / docs cuando cambia index, assets, CNAME).
+# Police Docs — web profile. Install via packages/police-kit/install.sh web
 name: Police Docs
 
 on:
@@ -6,13 +6,15 @@ on:
     branches-ignore:
       - main
       - master
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
   pull-requests: write
 
 concurrency:
-  group: police-docs-${{ github.ref }}
+  group: police-docs-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -23,30 +25,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
-      - name: ¿Hay PR abierto?
-        id: pr
+      - name: Resolver PR y rango
+        id: ctx
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          n=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "${GITHUB_REF_NAME}" --state open --json number --jq '.[0].number // empty')
-          if [ -z "$n" ]; then
-            echo "has_pr=false" >> "$GITHUB_OUTPUT"
-            echo "Sin PR abierto para ${GITHUB_REF_NAME}. Police Docs no corre."
-            exit 0
-          fi
-          echo "has_pr=true" >> "$GITHUB_OUTPUT"
-          echo "number=$n" >> "$GITHUB_OUTPUT"
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+        run: bash tool/police/ci_pr_context.sh
 
       - name: Revisar cada commit
-        if: steps.pr.outputs.has_pr == 'true'
+        if: steps.ctx.outputs.run == 'true'
         run: |
           set -eu
           sh tool/police/list_push_commits.sh \
-            "${{ github.event.before }}" \
-            "${{ github.event.after }}" \
+            "${{ steps.ctx.outputs.before_sha }}" \
+            "${{ steps.ctx.outputs.after_sha }}" \
             "origin/${{ github.event.repository.default_branch }}" \
             > "$RUNNER_TEMP/commits.txt"
           python3 tool/police/docs_audit.py \
@@ -54,12 +54,16 @@ jobs:
             --commits-file "$RUNNER_TEMP/commits.txt" \
             > "$RUNNER_TEMP/police-docs.md"
 
+      - name: Fallar si blocker (push sin comentario)
+        if: always() && steps.ctx.outputs.run == 'true' && steps.ctx.outputs.comment != 'true'
+        run: sh tool/police/ci_fail_on_blocker.sh "$RUNNER_TEMP/police-docs.md"
+
       - name: Comentar en el PR
-        if: steps.pr.outputs.has_pr == 'true'
+        if: always() && steps.ctx.outputs.comment == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 tool/police/post_findings.py \
             --name "Police Docs" \
             --file "$RUNNER_TEMP/police-docs.md" \
-            --pr "${{ steps.pr.outputs.number }}"
+            --pr "${{ steps.ctx.outputs.number }}"
